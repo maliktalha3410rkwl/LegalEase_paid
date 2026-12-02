@@ -9,6 +9,7 @@ from app.services.contract_analyzer_service import (
     extract_contract_text,
 )
 from app.services.legal_source_service import OFFICIAL_SOURCES
+from app.services.plan_service import get_quota_status, record_quota_usage
 
 analyzer_bp = Blueprint('analyzer', __name__)
 
@@ -41,6 +42,8 @@ def index():
     jurisdiction = 'Pakistan Federal'
     lang = getattr(g, 'lang', 'en')
     extraction_error = None
+    quota_limit_reached = False
+    quota = get_quota_status('contract_analyzer')
 
     if request.method == 'POST':
         contract_type = request.form.get('contract_type', 'general')
@@ -50,31 +53,32 @@ def index():
         contract_text_input = request.form.get('contract_text', '')
         uploaded_file = request.files.get('contract_file')
 
-        try:
-            extraction_meta = extract_contract_text(uploaded_file, contract_text_input)
-            result = ai_service.analyze_contract(
-                contract_text=extraction_meta['text'],
-                contract_type=contract_type,
-                jurisdiction=jurisdiction,
-                language=lang,
-                focus_question=focus_question,
-            )
-
-            if current_user.is_authenticated:
-                try:
-                    log = AuditLog(
-                        user_id=current_user.id,
-                        action='ANALYZE_CONTRACT',
-                        resource_type='ContractAnalyzer',
-                        details=f"Analyzed {extraction_meta['file_type']} ({extraction_meta['char_count']} chars) in {lang}",
-                    )
-                    db.session.add(log)
-                    db.session.commit()
-                except Exception:
-                    db.session.rollback()
-        except ContractExtractionError as exc:
-            extraction_error = str(exc)
+        if not quota['allowed']:
+            quota_limit_reached = True
+            extraction_error = 'Free plan daily limit reached (2/2 contract scans today). Upgrade to Pro for unlimited scans.'
             flash(extraction_error, 'warning')
+        else:
+            try:
+                extraction_meta = extract_contract_text(uploaded_file, contract_text_input)
+                result = ai_service.analyze_contract(
+                    contract_text=extraction_meta['text'],
+                    contract_type=contract_type,
+                    jurisdiction=jurisdiction,
+                    language=lang,
+                    focus_question=focus_question,
+                )
+
+                if result and result.get('success'):
+                    record_quota_usage(
+                        'contract_analyzer',
+                        'ANALYZE_CONTRACT',
+                        'ContractAnalyzer',
+                        f"Analyzed {extraction_meta['file_type']} ({extraction_meta['char_count']} chars) in {lang}",
+                    )
+                    quota = get_quota_status('contract_analyzer')
+            except ContractExtractionError as exc:
+                extraction_error = str(exc)
+                flash(extraction_error, 'warning')
 
     return render_template(
         'analyzer/index.html',
@@ -89,4 +93,6 @@ def index():
         contract_types=CONTRACT_TYPES,
         jurisdictions=JURISDICTIONS,
         official_sources=OFFICIAL_SOURCES,
+        quota=quota,
+        quota_limit_reached=quota_limit_reached,
     )

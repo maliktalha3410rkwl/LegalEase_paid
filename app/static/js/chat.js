@@ -118,7 +118,10 @@ document.addEventListener('DOMContentLoaded', function () {
                 } else {
                     const errorBubble = document.createElement('div');
                     errorBubble.className = 'chat-bubble chat-bubble-assistant text-danger';
-                    errorBubble.innerHTML = `<div><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i> ${escapeHtml(data.error || 'I could not answer that just now. Please try again in a moment.')}</div>`;
+                    const upgradeBtn = data.limit_reached && data.upgrade_url
+                        ? `<div class="mt-2"><a href="${escapeHtml(data.upgrade_url)}" class="btn btn-sm btn-gold fw-semibold">Upgrade to Pro</a></div>`
+                        : '';
+                    errorBubble.innerHTML = `<div><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i> ${escapeHtml(data.error || 'I could not answer that just now. Please try again in a moment.')}</div>${upgradeBtn}`;
                     messagesContainer.appendChild(errorBubble);
                 }
             } catch (err) {

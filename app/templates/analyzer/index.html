@@ -5,11 +5,27 @@
 {% block content %}
 <div class="container py-4">
     <!-- Header -->
-    <div class="mb-4">
-        <h2 class="fw-bold text-navy mb-1">
-            <i class="bi bi-file-earmark-check brand-gold me-2" aria-hidden="true"></i>{{ t('analyzer_heading') }}
-        </h2>
-        <p class="text-muted mb-0">{{ t('analyzer_subheading') }}</p>
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+        <div>
+            <h2 class="fw-bold text-navy mb-1">
+                <i class="bi bi-file-earmark-check brand-gold me-2" aria-hidden="true"></i>{{ t('analyzer_heading') }}
+            </h2>
+            <p class="text-muted mb-0">{{ t('analyzer_subheading') }}</p>
+        </div>
+        {% if quota %}
+        <div class="d-flex align-items-center gap-2">
+            {% if quota.unlimited %}
+            <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+                <i class="bi bi-infinity me-1" aria-hidden="true"></i>{{ quota.plan|title }} Plan: Unlimited Scans
+            </span>
+            {% else %}
+            <span class="badge {{ 'bg-danger-subtle text-danger border-danger-subtle' if quota.remaining == 0 else 'bg-light text-navy' }} border px-3 py-2">
+                Free Plan: {{ quota.remaining }} / {{ quota.limit }} contract scans left today
+            </span>
+            <a href="{{ url_for('main.pricing') }}" class="btn btn-sm btn-gold fw-semibold">Upgrade</a>
+            {% endif %}
+        </div>
+        {% endif %}
     </div>
 
     <div class="row g-4">
@@ -90,9 +106,20 @@
                             <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
                             {{ 'فائل صرف تجزیے کے لیے میموری میں پڑھی جاتی ہے۔' if is_rtl else 'Files are processed in-memory for analysis only.' }}
                         </small>
+                        {% if quota and not quota.unlimited and quota.remaining == 0 %}
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="submit" id="btn-run-analysis" class="btn btn-secondary px-4 fw-semibold" disabled>
+                                <i class="bi bi-lock-fill me-1" aria-hidden="true"></i>Daily Free Limit Reached (2/2)
+                            </button>
+                            <a href="{{ url_for('main.pricing') }}" class="btn btn-gold px-4 fw-semibold shadow-sm">
+                                Upgrade to Pro
+                            </a>
+                        </div>
+                        {% else %}
                         <button type="submit" id="btn-run-analysis" class="btn btn-gold px-4 shadow-sm fw-semibold">
                             <i class="bi bi-search me-1" aria-hidden="true"></i>{{ t('btn_run_analysis') }}
                         </button>
+                        {% endif %}
                     </div>
                 </form>
             </div>

@@ -24,6 +24,8 @@
                 </div>
                 <p class="hero-v2-secondary">
                     <a href="{{ url_for('chatbot.index') }}"><i class="bi bi-chat-dots me-1" aria-hidden="true"></i>{{ t('hero_btn_chat') }}</a>
+                    <span class="mx-2 opacity-50">&bull;</span>
+                    <a href="{{ url_for('main.pricing') }}"><i class="bi bi-rocket-takeoff me-1" aria-hidden="true"></i>Get Started &amp; Plans</a>
                 </p>
                 <ul class="hero-v2-trust">
                     <li><i class="bi bi-check2-circle" aria-hidden="true"></i> Punjab &amp; Sindh tenancy acts</li>
@@ -241,7 +243,81 @@
     </div>
 </section>
 
-<!-- Section E: Legal Disclaimer & Safeguards -->
+<!-- Section E: Get Started & Pricing Plans -->
+<section class="py-5 bg-white border-top border-bottom" id="get-started">
+    <div class="container py-3">
+        <div class="text-center max-w-700 mx-auto mb-5">
+            <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold mb-2">Get Started</span>
+            <h2 class="fw-bold text-navy">Plans &amp; Payment Options</h2>
+            <p class="text-muted mb-0">Choose a plan to start drafting agreements or analyzing contracts with JazzCash, EasyPaisa, or Card.</p>
+        </div>
+
+        <div class="row g-4">
+            {% for plan in plans %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card card-custom h-100 p-4 {{ 'border-warning border-2 shadow' if plan.featured else '' }}">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="badge {{ 'bg-warning text-dark' if plan.featured else 'bg-light text-navy border' }}">{{ plan.badge }}</span>
+                        <small class="text-muted">{{ plan.name_ur }}</small>
+                    </div>
+                    <h5 class="fw-bold text-navy mb-1">{{ plan.name }}</h5>
+                    <div class="mb-2">
+                        <span class="fs-3 fw-bold text-navy">{{ plan.price }}</span>
+                        <span class="text-muted small">{{ plan.period }}</span>
+                    </div>
+                    <p class="text-muted small mb-3">{{ plan.description }}</p>
+                    <ul class="list-unstyled small d-flex flex-column gap-2 mb-4 flex-grow-1">
+                        {% for feat in plan.features %}
+                        <li><i class="bi bi-check2-circle text-success me-2" aria-hidden="true"></i>{{ feat }}</li>
+                        {% endfor %}
+                    </ul>
+                    {% if plan.id == 'free' %}
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-outline-navy w-100 fw-semibold">
+                        Get Started Free
+                    </a>
+                    {% else %}
+                    <a href="{{ url_for('main.pricing', plan=plan.id) }}#checkout-section" class="btn {{ 'btn-gold' if plan.featured else 'btn-primary-navy' }} w-100 fw-semibold">
+                        Get Started &bull; {{ plan.price }}
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Section F: Customizations & Future Roadmap -->
+<section class="py-5" id="customizations">
+    <div class="container py-3">
+        <div class="text-center max-w-700 mx-auto mb-5">
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-semibold mb-2">Customizations &amp; Roadmap</span>
+            <h2 class="fw-bold text-navy">Planned Technical Customizations</h2>
+            <p class="text-muted mb-0">How LegalEase PK scales from lightweight statutory grounding to full production LegalTech.</p>
+        </div>
+
+        <div class="row g-4">
+            {% for item in customizations %}
+            <div class="col-md-6">
+                <div class="card card-custom h-100 p-4">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="feature-icon-wrapper flex-shrink-0 mb-0">
+                            <i class="bi {{ item.icon }}" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <span class="badge bg-light text-navy border mb-2">Customization {{ item.number }}</span>
+                            <h5 class="fw-bold text-navy mb-2">{{ item.title }}</h5>
+                            <p class="small text-muted mb-0">{{ item.summary }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Section G: Legal Disclaimer & Safeguards -->
 <section class="py-4 bg-light">
     <div class="container">
         <div class="legal-disclaimer-box shadow-sm">

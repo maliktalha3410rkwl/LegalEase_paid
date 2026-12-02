@@ -4,6 +4,7 @@ from flask_login import current_user, login_required
 from app.extensions import db
 from app.models import ChatConversation, ChatMessage
 from app.services.ai_service import ai_service
+from app.services.plan_service import get_quota_status, record_quota_usage
 
 chatbot_bp = Blueprint('chatbot', __name__)
 
@@ -66,6 +67,16 @@ def send_message():
     if len(message_text) > 4000:
         return jsonify({'error': 'Message exceeds permissible length limit of 4000 characters.'}), 400
 
+    quota = get_quota_status('ai_query')
+    if not quota['allowed']:
+        return jsonify({
+            'success': False,
+            'limit_reached': True,
+            'upgrade_url': '/pricing',
+            'error': 'Free plan daily limit reached (5/5 AI queries today). Upgrade to Pro for unlimited access.',
+            'quota': quota,
+        }), 429
+
     conv = None
     history = []
 
@@ -110,12 +121,16 @@ def send_message():
         db.session.add(asst_msg)
         db.session.commit()
 
+    record_quota_usage('ai_query', 'CHATBOT_QUERY', 'Chatbot', f"len={len(message_text)}")
+    updated_quota = get_quota_status('ai_query')
+
     return jsonify({
         'success': True,
         'reply': reply_text,
         'provider': ai_resp.get('provider', 'LegalEase PK'),
         'conversation_id': conv.id if conv else None,
-        'timestamp': datetime.now().strftime('%I:%M %p')
+        'timestamp': datetime.now().strftime('%I:%M %p'),
+        'quota': updated_quota,
     })
 
 

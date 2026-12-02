@@ -8,11 +8,22 @@ env_mode = os.getenv('FLASK_ENV', 'development')
 app = create_app(env_mode)
 
 
+def _ensure_plan_column():
+    from sqlalchemy import inspect, text
+    inspector = inspect(db.engine)
+    if 'users' in inspector.get_table_names():
+        cols = [c['name'] for c in inspector.get_columns('users')]
+        if 'plan' not in cols:
+            db.session.execute(text("ALTER TABLE users ADD COLUMN plan VARCHAR(20) NOT NULL DEFAULT 'free'"))
+            db.session.commit()
+
+
 @app.cli.command("seed")
 def seed_command():
     """Seed default templates, legal resources, and administrative accounts."""
     with app.app_context():
         db.create_all()
+        _ensure_plan_column()
         seed_database()
         click.echo("LegalEase PK database successfully seeded.")
 
@@ -39,6 +50,7 @@ if __name__ == '__main__':
         # Ensure database tables exist and seed initial data
         try:
             db.create_all()
+            _ensure_plan_column()
             seed_database()
         except Exception as e:
             app.logger.warning(f"Auto-migration/seed note: {e}")

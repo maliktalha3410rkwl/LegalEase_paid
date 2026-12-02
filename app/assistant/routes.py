@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, request, flash, g
 from app.services.ai_service import ai_service
 from app.services.legal_source_service import OFFICIAL_SOURCES
+from app.services.plan_service import get_quota_status, record_quota_usage
 
 assistant_bp = Blueprint('assistant', __name__)
 
@@ -30,6 +31,8 @@ def index():
     category = "general"
     jurisdiction = "Pakistan Federal"
     lang = getattr(g, 'lang', 'en')
+    quota_limit_reached = False
+    quota = get_quota_status('ai_query')
 
     if request.method == 'POST':
         question = request.form.get('question', '').strip()
@@ -39,6 +42,9 @@ def index():
 
         if not question:
             flash('Please enter your legal question or situation to receive guidance.', 'warning')
+        elif not quota['allowed']:
+            quota_limit_reached = True
+            flash('Free plan daily limit reached (5/5 AI queries today). Upgrade to Pro for unlimited queries.', 'warning')
         else:
             result = ai_service.ask_assistant(
                 question=question,
@@ -46,6 +52,9 @@ def index():
                 jurisdiction=jurisdiction,
                 language=lang
             )
+            if result and result.get('success'):
+                record_quota_usage('ai_query', 'AI_ASSISTANT_QUERY', 'Assistant', f"{category}/{jurisdiction}")
+                quota = get_quota_status('ai_query')
 
     return render_template(
         'assistant/index.html',
@@ -56,5 +65,7 @@ def index():
         selected_lang=lang,
         categories=CATEGORIES,
         jurisdictions=JURISDICTIONS,
-        official_sources=OFFICIAL_SOURCES
+        official_sources=OFFICIAL_SOURCES,
+        quota=quota,
+        quota_limit_reached=quota_limit_reached,
     )

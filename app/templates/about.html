@@ -50,6 +50,24 @@
                 <strong>Important Legal Notice:</strong> LegalEase PK provides automated legal information and draft preparation tools. It is not a licensed law firm or registered advocate and does not provide formal legal representation. Always verify final drafts with an advocate enrolled with a Provincial Bar Council.
             </div>
         </div>
+
+        {% if customizations %}
+        <div class="card card-custom p-4 p-md-5 shadow-sm">
+            <h4 class="fw-bold text-navy mb-3">Customizations &amp; Future Roadmap</h4>
+            <div class="row g-3">
+                {% for item in customizations %}
+                <div class="col-md-6">
+                    <div class="p-3 bg-light rounded border h-100">
+                        <h6 class="fw-bold text-navy mb-1">
+                            <i class="bi {{ item.icon }} brand-gold me-2" aria-hidden="true"></i>{{ item.number }}. {{ item.title }}
+                        </h6>
+                        <p class="small text-muted mb-0">{{ item.summary }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
     </div>
 </div>
 {% endblock %}
